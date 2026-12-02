@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
@@ -61,10 +61,31 @@
 
   <script>
     const MY_LIFF_ID = "2012937346-tJgHRT0D";
+    const SCHOOL_BASE_URL = "https://eportal61.cjcu.edu.tw/EWeb/Home/LineLogin";
+    const ENABLE_AUTO_REFRESH = true;
+    let qrTimer = null;
+
+    function buildQrUrl() {
+      if (!ENABLE_AUTO_REFRESH) {
+        return SCHOOL_BASE_URL;
+      }
+      const slot = Math.floor(Date.now() / 10000);
+      const joiner = SCHOOL_BASE_URL.includes("?") ? "&" : "?";
+      return `${SCHOOL_BASE_URL}${joiner}t=${slot}`;
+    }
+
+    function renderQr() {
+      const qrEl = document.getElementById("qrcode");
+      qrEl.innerHTML = "";
+      new QRCode(qrEl, {
+        text: buildQrUrl(),
+        width: 200,
+        height: 200
+      });
+    }
 
     async function main() {
       const nameEl = document.getElementById("user-name");
-      const qrEl = document.getElementById("qrcode");
       const hintEl = document.getElementById("hint");
 
       try {
@@ -77,14 +98,16 @@
 
         const profile = await liff.getProfile();
         nameEl.textContent = profile.displayName || "LINE 使用者";
-        hintEl.textContent = "出示此 QR Code 進行門禁辨識";
 
-        qrEl.innerHTML = "";
-        new QRCode(qrEl, {
-          text: profile.userId,
-          width: 200,
-          height: 200
-        });
+        renderQr();
+        if (qrTimer) clearInterval(qrTimer);
+
+        if (ENABLE_AUTO_REFRESH) {
+          hintEl.textContent = "出示此 QR Code 進行門禁辨識（每 10 秒更新）";
+          qrTimer = setInterval(renderQr, 10000);
+        } else {
+          hintEl.textContent = "出示此 QR Code 進行門禁辨識";
+        }
       } catch (err) {
         nameEl.textContent = "載入失敗";
         hintEl.textContent = err && err.message ? err.message : String(err);
