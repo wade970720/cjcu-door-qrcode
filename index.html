@@ -27,6 +27,17 @@
       max-width: 340px;
       width: 100%;
     }
+    h2 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      color: #111;
+    }
+    #user-name {
+      font-size: 15px;
+      color: #444;
+      margin-bottom: 12px;
+      min-height: 22px;
+    }
     #qrcode {
       display: flex;
       justify-content: center;
@@ -36,8 +47,51 @@
       font-size: 13px;
       color: #666;
       min-height: 20px;
+      word-break: break-all;
     }
   </style>
 </head>
 <body>
   <div class="box">
+    <h2>門禁 QR Code</h2>
+    <div id="user-name">正在讀取 LINE 帳號...</div>
+    <div id="qrcode"></div>
+    <div id="hint">請稍候，正在初始化 LIFF</div>
+  </div>
+
+  <script>
+    const MY_LIFF_ID = "2012937346-tJgHRT0D";
+
+    async function main() {
+      const nameEl = document.getElementById("user-name");
+      const qrEl = document.getElementById("qrcode");
+      const hintEl = document.getElementById("hint");
+
+      try {
+        await liff.init({ liffId: MY_LIFF_ID });
+
+        if (!liff.isLoggedIn()) {
+          liff.login();
+          return;
+        }
+
+        const profile = await liff.getProfile();
+        nameEl.textContent = profile.displayName || "LINE 使用者";
+        hintEl.textContent = "出示此 QR Code 進行門禁辨識";
+
+        qrEl.innerHTML = "";
+        new QRCode(qrEl, {
+          text: profile.userId,
+          width: 200,
+          height: 200
+        });
+      } catch (err) {
+        nameEl.textContent = "載入失敗";
+        hintEl.textContent = err && err.message ? err.message : String(err);
+      }
+    }
+
+    main();
+  </script>
+</body>
+</html>
